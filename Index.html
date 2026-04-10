@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vision 2031 | Digital Protocol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        body { background-color: #020617; color: #e2e8f0; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        .glass { background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .rank-glow { text-shadow: 0 0 10px rgba(249, 115, 22, 0.5); }
+        .xp-fill { height: 100%; background: linear-gradient(90deg, #f97316, #fbbf24); transition: width 0.5s ease; }
+        
+        .page-fade { animation: fadeIn 0.8s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        #scratch-container { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 500; align-items: center; justify-content: center; }
+        .scratch-box { position: relative; width: 280px; height: 140px; background: #1e293b; border-radius: 12px; overflow: hidden; border: 2px solid #f97316; }
+        .scratch-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 15px; font-weight: bold; color: #fbbf24; z-index: 1; font-size: 14px; }
+        #scratch-canvas { position: absolute; top: 0; left: 0; z-index: 2; cursor: crosshair; touch-action: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <div id="welcome-page" class="fixed inset-0 bg-[#05070a] z-[1000] flex items-center justify-center p-4">
+        <div class="max-w-xs w-full text-center page-fade">
+            <h1 class="text-5xl font-black italic text-orange-500 tracking-tighter mb-2">VISION 2031</h1>
+            <p class="text-slate-500 text-[9px] font-bold uppercase tracking-[0.5em] mb-8">Authorized Access Only</p>
+            
+            <div class="glass p-8 rounded-[2rem] border-white/5 shadow-2xl relative">
+                <input type="text" id="login-input" placeholder="Enter Access Name..." 
+                    class="w-full bg-slate-900/80 border border-slate-700 p-4 rounded-xl mb-4 text-center outline-none focus:border-orange-500 text-white font-bold text-base transition-all">
+                
+                <button onclick="handleLogin()" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-black py-4 rounded-xl transition-all uppercase tracking-widest text-xs active:scale-95">
+                    Launch Dashboard
+                </button>
+                <p id="error-text" class="text-red-600 text-[9px] mt-3 font-bold uppercase hidden">Access Denied</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-page" class="hidden flex-1 w-full max-w-4xl mx-auto p-4 md:p-6 page-fade">
+        <header class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+            <div class="text-center md:text-left">
+                <h1 class="text-3xl font-black italic text-orange-500 tracking-tighter uppercase">VISION 2031</h1>
+                <div class="flex items-center gap-2 mt-1">
+                    <p id="display-name" class="text-blue-400 font-bold text-xs tracking-widest uppercase italic"></p>
+                    <button onclick="logout()" class="text-[8px] bg-red-900/20 text-red-500 px-2 py-0.5 rounded-full hover:bg-red-900/40 uppercase font-black transition-all italic">Logout</button>
+                </div>
+            </div>
+            
+            <div class="flex gap-3 items-center">
+                <div class="glass p-4 rounded-2xl min-w-[180px]">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-orange-400 font-black text-[9px] uppercase tracking-widest">RANK: NOVICE</span>
+                        <span class="text-[9px] text-slate-500 font-bold">LVL <span id="lvl">1</span></span>
+                    </div>
+                    <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="xp-bar" class="xp-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="glass px-5 py-3 rounded-2xl text-center">
+                    <span id="streak" class="text-xl font-black text-yellow-500 italic">🔥 0</span>
+                    <p class="text-[8px] text-slate-500 uppercase font-black mt-0.5">Streak</p>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+                <div class="glass rounded-3xl p-6 border-l-4 border-red-600 shadow-xl">
+                    <h2 class="text-red-500 font-black text-[10px] uppercase tracking-widest mb-4 italic">The Couple Pledge</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <label class="flex items-center gap-3 p-4 bg-slate-900/50 rounded-xl cursor-pointer border border-white/5">
+                            <input type="checkbox" id="walk" class="w-5 h-5 accent-orange-500">
+                            <span class="font-bold text-xs uppercase">15-Min Walk</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-4 bg-slate-900/50 rounded-xl cursor-pointer border border-white/5">
+                            <input type="checkbox" id="python" class="w-5 h-5 accent-orange-500">
+                            <span class="font-bold text-xs uppercase">Python 2-Hr Mastery</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="glass rounded-3xl p-6 relative">
+                    <h3 class="text-lg font-black mb-4 italic text-white">Execution</h3>
+                    <div class="space-y-3 mb-6">
+                        <div class="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                            <span class="italic font-medium text-slate-300 text-xs italic">"Theory"</span>
+                            <input type="checkbox" id="theory" class="w-5 h-5 accent-blue-500">
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                            <span class="italic font-medium text-slate-300 text-xs italic">"Practice"</span>
+                            <input type="checkbox" id="practice" class="w-5 h-5 accent-green-500">
+                        </div>
+                    </div>
+                    <button id="submit-btn" onclick="submitDay()" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-black py-4 rounded-xl shadow-xl uppercase tracking-widest text-xs transition-all active:scale-95">
+                        Complete Protocol
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="glass rounded-3xl p-6 text-center border-b-4 border-orange-600 shadow-2xl h-fit">
+                    <h3 class="text-[9px] font-black uppercase text-slate-500 mb-2 tracking-widest">Target: 2031</h3>
+                    <div id="countdown" class="text-4xl font-black text-white italic tracking-tighter mb-1">---</div>
+                    <p class="text-[8px] text-orange-500 font-bold uppercase italic">Days to Freedom</p>
+                    <button onclick="resetStats()" class="mt-4 text-[8px] text-slate-700 hover:text-red-500 font-bold uppercase">Reset System</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="scratch-container">
+        <div class="text-center p-4">
+            <h2 class="text-white font-black text-xl mb-6 uppercase tracking-widest">Protocol Reward</h2>
+            <div class="scratch-box mx-auto">
+                <div class="scratch-text" id="quote"></div>
+                <canvas id="scratch-canvas" width="280" height="140"></canvas>
+            </div>
+            <button onclick="closeScratch()" class="mt-10 bg-white text-black px-10 py-3 rounded-full font-black text-[10px] uppercase shadow-xl">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // --- YOUR FIREBASE CONFIG ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyAZBKzJTcJmnm8y9F6ty_hrrpqgIFh2mE8",
+            authDomain: "vision-2031-6cf7b.firebaseapp.com",
+            projectId: "vision-2031-6cf7b",
+            storageBucket: "vision-2031-6cf7b.firebasestorage.app",
+            messagingSenderId: "940575846461",
+            appId: "1:940575846461:web:b84d6ee4c28a7f25e2fa54"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const quotes = ["Mehnat aaj, sukoon 2031 mein! ❤️", "Python Master banne ki raah pe!", "Aaj ka code, kal ka sukoon!", "Bhavesh & Priya: Power Couple!"];
+
+        async function init() {
+            const auth = localStorage.getItem('auth_token');
+            if (auth) { showDashboard(auth); } else { showWelcome(); }
+        }
+
+        function showWelcome() {
+            document.getElementById('welcome-page').style.display = 'flex';
+            document.getElementById('dashboard-page').style.display = 'none';
+        }
+
+        async function showDashboard(name) {
+            document.getElementById('welcome-page').style.display = 'none';
+            document.getElementById('dashboard-page').style.display = 'block';
+            document.getElementById('display-name').innerText = name;
+            await refreshUI();
+        }
+
+        function handleLogin() {
+            const val = document.getElementById('login-input').value.trim().toLowerCase();
+            if (val.includes('bhavesh') || val.includes('priya')) {
+                // Formatting the name nicely for display and database
+                const formalName = val.includes('bhavesh') && val.includes('priya') ? "Bhavesh & Priya" : (val.includes('bhavesh') ? "Bhavesh" : "Priya");
+                localStorage.setItem('auth_token', formalName);
+                showDashboard(formalName);
+            } else {
+                document.getElementById('error-text').classList.remove('hidden');
+            }
+        }
+
+        function logout() { localStorage.removeItem('auth_token'); location.reload(); }
+
+        async function resetStats() { 
+            if(confirm("Reset everything in Cloud?")) { 
+                await db.collection("vision-stats").doc("global").set({ xp: 0, lvl: 1, streak: 0, lastUpdatedBy: "System Reset" });
+                location.reload(); 
+            } 
+        }
+
+        async function refreshUI() {
+            try {
+                const doc = await db.collection("vision-stats").doc("global").get();
+                let stats = { xp: 0, lvl: 1, streak: 0 };
+                
+                if (doc.exists) {
+                    stats = doc.data();
+                }
+
+                document.getElementById('streak').innerText = "🔥 " + stats.streak;
+                document.getElementById('lvl').innerText = stats.lvl;
+                document.getElementById('xp-bar').style.width = (stats.xp % 100) + "%";
+                
+                const diff = new Date("2031-03-31") - new Date();
+                document.getElementById('countdown').innerText = Math.max(0, Math.floor(diff/86400000)) + " DAYS";
+            } catch (err) {
+                console.error("UI Refresh Error:", err);
+            }
+        }
+
+        async function submitDay() {
+            if(!document.getElementById('walk').checked || !document.getElementById('python').checked) {
+                alert("Task pure karo!"); return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            const currentUser = localStorage.getItem('auth_token') || "Unknown User";
+            
+            btn.disabled = true;
+            btn.innerText = "Syncing...";
+
+            try {
+                const docRef = db.collection("vision-stats").doc("global");
+                const doc = await docRef.get();
+                let stats = doc.exists ? doc.data() : { xp: 0, lvl: 1, streak: 0 };
+
+                stats.xp += 100;
+                stats.streak += 1;
+                stats.lvl = Math.floor(stats.xp/100) + 1;
+                stats.lastUpdatedBy = currentUser; // Isse Firebase mein name dikhega
+                stats.lastActive = new Date().toLocaleString();
+
+                await docRef.set(stats);
+                
+                confetti({ particleCount: 100, spread: 50, origin: { y: 0.6 } });
+                document.getElementById('quote').innerText = quotes[Math.floor(Math.random()*quotes.length)];
+                document.getElementById('scratch-container').style.display = 'flex';
+                setupScratch(); 
+                await refreshUI();
+            } catch (e) {
+                alert("Firebase Error! Make sure Firestore Rules are set to 'true'.");
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Complete Protocol";
+            }
+        }
+
+        function setupScratch() {
+            const canvas = document.getElementById('scratch-canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, 280, 140);
+            let drawing = false;
+            canvas.onmousedown = () => drawing = true;
+            canvas.ontouchstart = (e) => { drawing = true; e.preventDefault(); };
+            window.onmouseup = () => drawing = false;
+            
+            const handleScratch = (e) => {
+                if(!drawing) return;
+                const r = canvas.getBoundingClientRect();
+                const x = (e.clientX || (e.touches && e.touches[0].clientX)) - r.left;
+                const y = (e.clientY || (e.touches && e.touches[0].clientY)) - r.top;
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI*2); ctx.fill();
+            };
+
+            canvas.onmousemove = handleScratch;
+            canvas.ontouchmove = handleScratch;
+        }
+
+        function closeScratch() { document.getElementById('scratch-container').style.display = 'none'; }
+        init();
+    </script>
+</body>
+</html>
